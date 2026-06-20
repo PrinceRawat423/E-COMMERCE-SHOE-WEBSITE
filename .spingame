@@ -1,0 +1,42 @@
+import java.util.Random;
+import java.util.Scanner;
+
+public class SpinWheelDiscountGame {
+
+    // Array of possible discounts
+    private static final String[] DISCOUNTS = {
+        "10% OFF", "20% OFF", "30% OFF", "Buy 1 Get 1 Free", 
+        "No Discount 😢", "50% OFF", "Free Shipping", "Extra Pair of Socks"
+    };
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        Random random = new Random();
+
+        System.out.println("🎉 Welcome to the Spin Wheel Discount Game for Shoes!");
+        System.out.print("Press Enter to spin the wheel...");
+        scanner.nextLine();  // Wait for user to press Enter
+
+        System.out.println("\nSpinning the wheel...\n");
+
+        // Simulate spinning delay
+        try {
+            for (int i = 0; i < 10; i++) {
+                int spinIndex = random.nextInt(DISCOUNTS.length);
+                System.out.print(DISCOUNTS[spinIndex] + " ");
+                Thread.sleep(300);  // delay to simulate spinning
+            }
+        } catch (InterruptedException e) {
+            System.out.println("Oops! Something went wrong while spinning.");
+        }
+
+        // Get final result
+        int finalIndex = random.nextInt(DISCOUNTS.length);
+        String result = DISCOUNTS[finalIndex];
+
+        System.out.println("\n\n🎁 You won: " + result + " on your next shoe purchase!");
+        System.out.println("🛍️ Visit our store to redeem your discount. Thank you for playing!");
+
+        scanner.close();
+    }
+}

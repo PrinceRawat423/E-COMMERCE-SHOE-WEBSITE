@@ -1,0 +1,352 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import Products from './Home/HomeProducts'
+import HomeProductCompare from './Home/HomeProductCompare'
+import { Link } from 'react-router-dom'
+
+import '../css/home.css'
+
+const WHEEL_OPTIONS = [
+    { label: '5% OFF', value: 5, color: '#ff8a65' },
+    { label: '10% OFF', value: 10, color: '#4fc3f7' },
+    { label: '15% OFF', value: 15, color: '#81c784' },
+    { label: '20% OFF', value: 20, color: '#ffd54f' },
+    { label: '25% OFF', value: 25, color: '#f48fb1' },
+    { label: '30% OFF', value: 30, color: '#ba68c8' }
+];
+
+function Home() {
+    const [isWheelOpen, setIsWheelOpen] = useState(false);
+    const [isSpinning, setIsSpinning] = useState(false);
+    const [rotation, setRotation] = useState(0);
+    const [message, setMessage] = useState('');
+    const [savedDiscount, setSavedDiscount] = useState(null);
+
+    const segmentAngle = 360 / WHEEL_OPTIONS.length;
+    const wheelGradient = useMemo(() => {
+        const gradient = WHEEL_OPTIONS.map((option, index) => {
+            const start = index * segmentAngle;
+            const end = (index + 1) * segmentAngle;
+            return `${option.color} ${start}deg ${end}deg`;
+        }).join(', ');
+        return `conic-gradient(${gradient})`;
+    }, [segmentAngle]);
+
+    useEffect(() => {
+        const stored = localStorage.getItem('spinDiscount');
+        if (!stored) return;
+        try {
+            const parsed = JSON.parse(stored);
+            if (parsed?.percentage) {
+                setSavedDiscount(parsed);
+                setMessage(`You already won ${parsed.percentage}% OFF coupon (${parsed.code}).`);
+            }
+        } catch (error) {
+            localStorage.removeItem('spinDiscount');
+        }
+    }, []);
+
+    const spinWheel = () => {
+        if (isSpinning || savedDiscount) return;
+        setMessage('');
+        setIsSpinning(true);
+
+        const selectedIndex = Math.floor(Math.random() * WHEEL_OPTIONS.length);
+        const selectedOption = WHEEL_OPTIONS[selectedIndex];
+        const targetCenter = selectedIndex * segmentAngle + (segmentAngle / 2);
+        const rotateTo = (360 * 6) + (360 - targetCenter);
+
+        setRotation((prev) => prev + rotateTo);
+
+        window.setTimeout(() => {
+            const coupon = {
+                percentage: selectedOption.value,
+                code: `SPIN${selectedOption.value}`,
+                claimedAt: new Date().toISOString()
+            };
+            localStorage.setItem('spinDiscount', JSON.stringify(coupon));
+            setSavedDiscount(coupon);
+            setMessage(`Congrats! You won ${coupon.percentage}% OFF. Coupon: ${coupon.code}`);
+            setIsSpinning(false);
+        }, 4300);
+    };
+
+    return (
+        <>
+            <div className="spin-wheel-trigger">
+                <button onClick={() => setIsWheelOpen(true)}>
+                    {savedDiscount ? `${savedDiscount.percentage}% OFF Won` : 'Spin Wheel Discount'}
+                </button>
+            </div>
+
+            {isWheelOpen && (
+                <div className="spin-wheel-modal">
+                    <div className="spin-wheel-card">
+                        <button
+                            className="spin-close-btn"
+                            onClick={() => setIsWheelOpen(false)}
+                            type="button"
+                        >
+                            x
+                        </button>
+                        <h2>Spin & Win</h2>
+                        <p>Try your luck and unlock a discount coupon.</p>
+                        <div className="spin-wheel-wrap">
+                            <div className="wheel-pointer"></div>
+                            <div
+                                className="wheel-disc"
+                                style={{
+                                    background: wheelGradient,
+                                    transform: `rotate(${rotation}deg)`,
+                                    transition: isSpinning ? 'transform 4.2s cubic-bezier(0.15, 0.85, 0.18, 1)' : 'none'
+                                }}
+                            >
+                                {WHEEL_OPTIONS.map((option, index) => (
+                                    <div
+                                        className="wheel-label"
+                                        key={option.label}
+                                        style={{ transform: `rotate(${index * segmentAngle}deg)` }}
+                                    >
+                                        <span style={{ transform: `rotate(${segmentAngle / 2}deg)` }}>{option.label}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <button
+                            className="spin-action-btn"
+                            onClick={spinWheel}
+                            disabled={isSpinning || Boolean(savedDiscount)}
+                            type="button"
+                        >
+                            {savedDiscount ? 'Coupon Claimed' : (isSpinning ? 'Spinning...' : 'Spin Now')}
+                        </button>
+                        {message ? <h4 className="spin-message">{message}</h4> : null}
+                    </div>
+                </div>
+            )}
+
+            <div id="home">
+                <div className="home-left">
+                    <p className="heading">exclusive</p>
+                    <p className="heading">new shoes</p>
+                    <p className="subHeading">up to 30% off all shoes & products</p>
+                    <div className="btn-container">
+                    <Link to={`/shoe/shoe-item3`}>
+                        <button className="homebtn">Shop Now</button>
+                    </Link>
+                    </div>
+                </div>
+                <div className="home-right">
+                    <Link to={`/shoe/shoe-item3`}>
+                        <div id="home-img"></div>
+                    </Link>
+                </div>
+            </div>
+            <div id="shoe-category">
+                <div className="box" id="box-1">
+                    <h3>men collections</h3>
+                    <Link to={'/men'} className='navlink'>
+                        <button>Explore All <img src="/shoe-category/arrow-right.svg" alt="" /></button>
+                    </Link>
+                </div>
+                <div className="box" id="box-2">
+                    <h3>women collections</h3>
+                    <Link to={'/women'} className='navlink'>
+                        <button>Explore All <img src="/shoe-category/arrow-right.svg" alt="" /></button>
+                    </Link>
+                </div>
+                <div className="box" id="box-3">
+                    <h3>sports collections</h3>
+                    <Link to={'/sports'} className='navlink'>
+                        <button>Explore All <img src="/shoe-category/arrow-right.svg" alt="" /></button>
+                    </Link>
+                </div>
+            </div>
+            <div id="section-one">
+                <div className="heading">
+                    <h2>Bestsellers Products</h2>
+                    <div className="line"></div>
+                </div>
+                <div className="shoe-container">
+                    {Products.map((shoe) => (
+                        <div className="shoe-group" key={shoe.id}>
+                            <Link to={`/shoe/${shoe.id}`}>
+                                <div className="shoe-item" id={shoe.id}>
+                                    <img className="shoe-item-img" src={shoe.image.shoe1} alt={shoe.name} />
+                                    <div className="social-icons">
+                                        <a href="#" className="icon" onClick={(e) => e.preventDefault()}>
+                                            <img className="icon" src="/social-icon-img/menu.svg" alt="" />
+                                        </a>
+                                        <a href="#" className="icon" onClick={(e) => e.preventDefault()}>
+                                            <img className="icon" src="/social-icon-img/search.svg" alt="" />
+                                        </a>
+                                        <a href="#" className="icon" onClick={(e) => e.preventDefault()}>
+                                            <img className="icon" src="/social-icon-img/like.svg" alt="" />
+                                        </a>
+                                    </div>
+                                </div>
+                            </Link>
+                            <h3>{shoe.name}</h3>
+                            <p>₹{shoe.price}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div id="offer">
+                <div className="box" id="box-1">
+                    <h3>New Collection</h3>
+                    <h1>The Summer Sale Off 50%</h1>
+                    <a href="#section-one" className="heading">
+                        <h3>Shop Now</h3>
+                    </a>
+                </div>
+                <div className="box" id="box-2">
+                    <h3>New Collection</h3>
+                    <h1>The Summer Sale Off 50%</h1>
+                    <a href="#section-one" className="heading">
+                        <h3>Shop Now</h3>
+                    </a>
+                </div>
+            </div>
+
+            <div id="choice">
+                <div className="box" id="box-1">
+                    <img src="bg-img/bg-17.webp" alt="" />
+                    <div className="info">
+                        <h2>Running Shoes</h2>
+                        <Link to={'/men'} className='navlink'>
+                        <a href="">shop now<div className="line"></div></a>
+                        </Link>
+                    </div>
+                </div>
+                <div className="box" id="box-2">
+                    <img src="bg-img/bg-18.webp" alt="" />
+                    <div className="info">
+                        <h2>Basic Collection</h2>
+                        <a href="#section-one">shop now<div className="line"></div></a>
+                    </div>
+                </div>
+                <div className="box" id="box-3">
+                    <img src="bg-img/bg-19.webp" alt="" />
+                    <div className="info">
+                        <h2>Sport Shoes</h2>
+                        <Link to={'/sports'} className='navlink'>
+                        shop now<div className="line"></div>
+                        </Link>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section-two">
+                <div className="bg-container">
+                    <div className="bg-img">
+                        {/* <!-- background img by css --> */}
+                    </div>
+                </div>
+                <div className="info">
+                    <h1>Sport Shoes</h1>
+                    <p>Up to 20% off for you</p>
+                    <Link to={'/sports'} className='navlink'>
+                    <button className="homebtn btn-sm">Shop Now</button>
+                    </Link>
+                </div>
+            </div>
+
+            <div id="service">
+                <div className="box" id="box-1">
+                    <img src="logo/gift.svg" alt="" />
+                    <h3>free shipping</h3>
+                    <h4>For all order over $15</h4>
+                </div>
+                <div className="box" id="box-2">
+                    <img src="logo/truck.svg" alt="" />
+                    <h3>delivery on time</h3>
+                    <h4>Definition and measurement</h4>
+                </div>
+                <div className="box" id="box-3">
+                    <img src="logo/secure.svg" alt="" />
+                    <h3>secure pament</h3>
+                    <h4>100% secure payment</h4>
+                </div>
+            </div>
+
+
+            <div id="shoe-compare">
+                <div className="box main" id="box-1">
+                    <h2 className="topic">featured products</h2>
+                </div>
+                <div className="box main" id="box-2">
+                    <h2 className="topic">top rated products</h2>
+                </div>
+                <div className="box main" id="box-3">
+                    <h2 className="topic">top sale products</h2>
+                </div>
+                {HomeProductCompare.map(shoe => (
+                    <div className={`box ${shoe.n === 2 || shoe.n === 5 || shoe.n === 8 ? 'middle' : ''} ${shoe.n >= 10 ? 'bottom' : ''}`} key={shoe.n}>
+                        <img src={shoe.image.shoe1} alt={shoe.name} />
+                        <div className="info">
+                            <div className="name">
+                                <Link to={`/shoe/${shoe.id}`}>
+                                    <h2>{shoe.name}</h2>
+                                </Link>
+                            </div>
+                            <h2 className="price">{shoe.price}</h2> &nbsp;
+                            {shoe.discountedPrice && <span>{shoe.discountedPrice}</span>}
+                        </div>
+                    </div>
+                ))}
+            </div>
+            <div id="instra-container">
+                <div className="heading">
+                    <h2>ShoeSavvy on instagram</h2>
+                    <div className="line"></div>
+                    <h3>#ShoeSavvy</h3>
+                </div>
+
+                <div id="instra">
+                    <div className="box" id="box-1">
+                        <div className="bg-back">
+                            <img src="instra-img/img-1.webp" alt="" />
+                        </div>
+                        <div className="bg-upper">
+                            <a href="https://www.instagram.com/web.cbum/" target='_blank'><img src="social-icon-img/instagram.svg" alt="" /></a>
+                        </div>
+                    </div>
+                    <div className="box" id="box-2">
+                        <div className="bg-back">
+                            <img src="instra-img/img-2.webp" alt="" />
+                        </div>
+                        <div className="bg-upper">
+                            <a href="https://www.instagram.com/web.cbum/" target='_blank'><img src="social-icon-img/instagram.svg" alt="" /></a>
+                        </div>
+                    </div>
+                    <div className="box" id="box-3">
+                        <div className="bg-back">
+                            <img src="instra-img/img-3.webp" alt="" />
+                        </div>
+                        <div className="bg-upper">
+                            <a href="https://www.instagram.com/web.cbum/" target='_blank'><img src="social-icon-img/instagram.svg" alt="" /></a>
+                        </div>
+                    </div>
+                    <div className="box" id="box-4">
+                        <div className="bg-back">
+                            <img src="instra-img/img-4.webp" alt="" />
+                        </div>
+                        <div className="bg-upper">
+                            <a href="https://www.instagram.com/web.cbum/" target='_blank'><img src="social-icon-img/instagram.svg" alt="" /></a>
+                        </div>
+                    </div>
+                    <div className="box" id="box-5">
+                        <div className="bg-back">
+                            <img src="instra-img/img-5.webp" alt="" />
+                        </div>
+                        <div className="bg-upper">
+                            <a href="https://www.instagram.com/web.cbum/" target='_blank'><img src="social-icon-img/instagram.svg" alt="" /></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </>
+    )
+}
+
+export default Home
